@@ -1,0 +1,80 @@
+@import "tailwindcss";
+
+/* Paleta da marca Gabriella Marcondes: papel, areia, nude e tinta. */
+@theme {
+  --color-papel: #f8f4f0;
+  --color-creme: #ece3da;
+  --color-linha: #e3d8cd;
+  --color-areia: #cdb9a7;
+  --color-taupe: #7a5a43;
+  --color-tinta: #3b2a20;
+  --color-perigo: #96362b;
+  --color-sucesso: #3f6148;
+  --font-titulo: var(--fonte-titulo), Georgia, serif;
+  --font-sans: var(--fonte-texto), system-ui, sans-serif;
+  --shadow-suave: 0 1px 2px rgb(28 24 20 / 0.04), 0 8px 24px -12px rgb(28 24 20 / 0.12);
+}
+
+/* Outras opções de cor. A padrão ("nude") é a definida acima; a lista está em lib/themes.ts. */
+:root[data-tema="areia"] {
+  --color-papel: #faf9f7; --color-creme: #f0ede8; --color-linha: #e2dacd; --color-areia: #cbbfa2; --color-taupe: #75624a; --color-tinta: #1c1814;
+}
+:root[data-tema="vinho"] {
+  --color-papel: #fbf7f6; --color-creme: #f3e6e5; --color-linha: #ead9d8; --color-areia: #d5b3b4; --color-taupe: #8a3d4c; --color-tinta: #4a1724;
+}
+:root[data-tema="rose"] {
+  --color-papel: #fcf7f6; --color-creme: #f7e7e8; --color-linha: #efd9db; --color-areia: #ddb4ba; --color-taupe: #8f4a5a; --color-tinta: #4a252f;
+}
+:root[data-tema="caramelo"] {
+  --color-papel: #fbf6f0; --color-creme: #f3e4d3; --color-linha: #ead6c0; --color-areia: #d4b08c; --color-taupe: #85532b; --color-tinta: #3f2514;
+}
+:root[data-tema="oliva"] {
+  --color-papel: #f8f8f2; --color-creme: #e9ebdc; --color-linha: #dde0cc; --color-areia: #bec3a0; --color-taupe: #5c6238; --color-tinta: #2c3020;
+}
+:root[data-tema="ameixa"] {
+  --color-papel: #faf7fb; --color-creme: #efe6f1; --color-linha: #e4d7e7; --color-areia: #c6acce; --color-taupe: #714a7d; --color-tinta: #361f40;
+}
+
+@layer base {
+  html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+  body { @apply bg-papel text-tinta font-sans leading-relaxed antialiased; }
+  h1, h2 { @apply font-titulo font-medium leading-tight text-balance; }
+  h1 { @apply text-[1.75rem] sm:text-4xl; }
+  h2 { @apply text-xl sm:text-2xl; }
+  button, summary, select, [type="checkbox"], [type="radio"] { @apply cursor-pointer; }
+  button:disabled { @apply cursor-not-allowed; }
+  [type="checkbox"] { @apply size-5 shrink-0 accent-tinta; }
+  :focus-visible { @apply outline-2 outline-offset-2 outline-taupe; }
+  summary::-webkit-details-marker { display: none; }
+  summary { list-style: none; }
+  @media (prefers-reduced-motion: reduce) {
+    *, ::before, ::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+  }
+}
+
+@layer components {
+  /* A assinatura é um recorte: recebe a cor do tema. */
+  /* Fio curto sob os títulos de seção. */
+  .filete { display: block; width: 3rem; height: 1px; background: var(--color-taupe); }
+  .surge { animation: surge 0.7s ease-out backwards; }
+  @keyframes surge { from { opacity: 0; transform: translateY(12px); } }
+  .logo { display: block; aspect-ratio: 1010 / 327; background: currentColor; mask: url(/marca/logo.png) center / contain no-repeat; }
+  .btn { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-tinta px-6 text-sm font-medium text-white transition hover:bg-tinta/85 disabled:bg-creme disabled:text-taupe; }
+  .btn-2 { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-areia bg-white px-4 text-sm font-medium transition hover:border-tinta disabled:opacity-50; }
+  .btn-perigo { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-perigo/40 bg-white px-4 text-sm font-medium text-perigo transition hover:border-perigo; }
+  .card { @apply rounded-2xl border border-linha bg-white p-5 shadow-suave; }
+  .field { @apply block min-h-12 w-full rounded-xl border border-areia bg-white px-3.5 py-2.5 text-base transition focus:border-tinta focus:outline-none focus:ring-1 focus:ring-tinta; }
+  .label { @apply mb-1.5 block text-sm font-medium; }
+  .dica { @apply text-sm text-taupe; }
+  .sobretitulo { @apply text-xs font-medium uppercase tracking-[0.18em] text-taupe; }
+  .link { @apply underline decoration-areia underline-offset-4 transition hover:decoration-tinta; }
+  .erro { @apply rounded-xl border border-perigo/25 bg-perigo/5 px-4 py-3 text-sm text-perigo; }
+  .ok { @apply rounded-xl border border-sucesso/25 bg-sucesso/5 px-4 py-3 text-sm text-sucesso; }
+  .barra { @apply fixed inset-x-0 bottom-0 z-10 border-t border-linha bg-white/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur; }
+}
+
+/* Campo obrigatório ganha asterisco sozinho, a partir do próprio `required`. */
+label:has(input:required, select:required, textarea:required) > .label::after {
+  content: " *";
+  color: var(--color-perigo);
+}
