@@ -2,41 +2,27 @@
 
 Agendamento online para uma Nail Designer. Next.js 16, TypeScript, Tailwind e Supabase.
 
-## O que já funciona
-- Cliente: ver serviços, agendar sem cadastro, remarcar e cancelar por link secreto, adicionar ao Google Agenda, falar no WhatsApp, entrar com Google (opcional).
-- Profissional (`/admin`): resumo do dia, agenda (dia, semana, mês), encaixe, bloqueio, concluir ou marcar falta, serviços, expediente, folgas, regras e clientes.
-- Banco: RLS em todas as tabelas e restrição que impede dois horários sobrepostos.
-
-## Ainda falta (antes de abrir para clientes)
-- E-mails de confirmação e aviso à profissional (Resend). Hoje não há envio automático.
-- Proteção contra robôs (ex.: Cloudflare Turnstile). Hoje só há limite de reservas por telefone.
-- Upload de fotos (hoje o serviço aceita o link de uma imagem).
-- Revisar o texto de privacidade e definir prazo de guarda dos dados.
-- Testar o login com Google com credenciais reais.
-- Segundo fator para a conta da profissional.
-- Combinações proibidas de serviços.
-- Ícones PNG para a tela inicial do iPhone.
+## O que funciona
+- **Cliente:** serviços com fotos, próximo horário livre, reserva em 4 passos sem cadastro, link secreto para remarcar e cancelar, recuperação do link por e-mail, calendário, mapa e WhatsApp.
+- **Profissional (`/admin`):** dia com lembretes de amanhã, agenda (dia, semana, mês), encaixes, bloqueios, clientes, dados de saúde com consentimento, serviços, combinações proibidas, expediente, folgas, regras, atividade e verificação em duas etapas.
+- **Banco:** RLS em todas as tabelas, restrição contra horários sobrepostos, fila de e-mails e auditoria.
 
 ## Como rodar
 1. Instale Node 22 e rode `npm install`.
 2. Crie um projeto em supabase.com (região São Paulo).
-3. No **SQL Editor**, execute `supabase/migrations/0001_schema.sql` e depois `supabase/seed.sql` (dados de exemplo).
+3. No **SQL Editor**, execute, nesta ordem: `supabase/migrations/0001_schema.sql`, `supabase/seed.sql` (dados de exemplo) `supabase/migrations/0002_mvp_completo.sql`, `supabase/migrations/0003_tema.sql` `supabase/migrations/0004_mais_cores.sql` `supabase/migrations/0005_sinal.sql` e `supabase/migrations/0006_sinal_automatico.sql`. Para os dados reais da Gabriella, `supabase/dados_gabriella.sql`.
 4. Em **Authentication > Users**, crie o usuário da profissional. Copie o ID e execute:
    ```sql
    insert into admins values ('ID-DO-USUARIO', '00000000-0000-0000-0000-000000000001');
    ```
-5. Copie `.env.example` para `.env.local` e preencha com a URL e a chave `anon` do projeto. Nunca use a chave `service_role` aqui.
+5. Copie `.env.example` para `.env.local` e preencha. Sem `SUPABASE_SECRET_KEY`, o site abre, mas não aceita reservas.
 6. `npm run dev` e abra http://localhost:3000.
-7. No painel, em **Ajustes** e **Serviços**, troque os dados de exemplo pelos reais.
+7. Em `/admin`, abra **Ajustes** e **Serviços** e troque os dados de exemplo.
 
-Login com Google: ative o provedor em **Authentication > Providers** e inclua `https://SEU-SITE/auth/callback` em **URL Configuration > Redirect URLs**.
+Opcionais, em `.env.example`: e-mails (Resend), proteção contra robôs (Cloudflare Turnstile) e login com Google. Para o Google, ative o provedor em **Authentication > Providers** e inclua `https://SEU-SITE/auth/callback` em **Redirect URLs**.
 
 ## Testes
-Os testes usam um PostgreSQL local (não use o banco de produção, eles criam e apagam um banco `hora_marcada_test`):
+`npm test` sobe um PostgreSQL temporário, sem instalar nada. Para usar outro servidor, defina `TEST_DATABASE_URL`: os testes criam e apagam bancos `hm_*` e `hora_marcada_modelo`, então nunca aponte para produção.
 
-```bash
-TEST_DATABASE_URL=postgresql://postgres:postgres@localhost:5432/postgres npm test
-```
-
-## Publicação
-Importe o repositório na Vercel, cadastre as duas variáveis do `.env.example` e use a região São Paulo (gru1). Uso comercial exige o plano Pro.
+## Mais
+[Requisitos e regras](docs/requisitos.md) · [Publicação, backup e operação](docs/operacao.md)
