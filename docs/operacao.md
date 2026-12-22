@@ -59,3 +59,8 @@ No painel ela cadastra serviços e preços em **Serviços**, expediente e folgas
 **E-mail da senha.** O envio padrão do Supabase só atende a equipe do projeto. Para "Esqueci a senha" funcionar, configure um SMTP próprio em Authentication > Emails > SMTP Settings (com o Resend: servidor `smtp.resend.com`, porta 465, usuário `resend`, senha = chave da API, remetente de um domínio verificado). Em Authentication > URL Configuration, informe o endereço do site em *Site URL* e adicione `https://SEU-SITE/auth/callback` e `http://localhost:3000/auth/callback` em *Redirect URLs*.
 
 **Google.** No Google Cloud Console, crie uma credencial OAuth do tipo aplicativo da Web, com o URI de redirecionamento mostrado pelo Supabase em Authentication > Sign In / Providers > Google. Cole o Client ID e o Client Secret nessa tela do Supabase e ative. Depois defina `NEXT_PUBLIC_GOOGLE_LOGIN=1` (no `.env.local` e na Vercel) e publique de novo. O Google costuma recusar o login dentro do navegador do Instagram.
+
+## Publicação
+
+O site é publicado pelo GitHub Actions (`.github/workflows/ci.yml`): um PR para `main` gera uma prévia e o merge publica em produção. A publicação automática da Vercel por push está desligada em `vercel.json`. Segredos necessários no GitHub (Settings > Secrets and variables > Actions): `VERCEL_TOKEN`, `VERCEL_ORG_ID` e `VERCEL_PROJECT_ID`.
+

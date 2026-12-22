@@ -1,8 +1,12 @@
-name: Verificação
+name: Verificação e publicação
 on:
+  # PR para a main: testa e publica uma prévia. Merge na main: testa e publica o site.
   push: { branches: [main] }
-  pull_request:
+  pull_request: { branches: [main] }
 permissions: { contents: read }
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   testes:
     runs-on: ubuntu-latest
@@ -17,3 +21,20 @@ jobs:
         env:
           NEXT_PUBLIC_SUPABASE_URL: https://exemplo.supabase.co
           NEXT_PUBLIC_SUPABASE_ANON_KEY: exemplo
+
+  publicar:
+    needs: testes
+    # PR vindo de fork não recebe os segredos, então não publica.
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    env:
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Publicar na Vercel
+        run: npx --yes vercel@latest deploy --yes --token="$VERCEL_TOKEN" ${{ github.event_name == 'push' && '--prod' || '' }} | tee -a "$GITHUB_STEP_SUMMARY"
+        shell: bash
