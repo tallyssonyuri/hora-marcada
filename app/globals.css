@@ -1,0 +1,26 @@
+@import "tailwindcss";
+
+@theme {
+  --color-marfim: #fbf7f4;
+  --color-nude: #e8cfc4;
+  --color-rose: #b5727a;
+  --color-ameixa: #5c2e3e;
+  --color-ouro: #b8975a;
+  --color-grafite: #2b2626;
+  --font-titulo: "Cormorant Garamond", Georgia, serif;
+  --font-sans: "Manrope", system-ui, sans-serif;
+}
+
+body { @apply bg-marfim text-grafite font-sans antialiased; }
+h1, h2, h3 { @apply font-titulo text-ameixa font-semibold; }
+h1 { @apply text-4xl; }
+h2 { @apply text-2xl; }
+
+@layer components {
+  .btn { @apply inline-flex min-h-11 items-center justify-center rounded-full bg-ameixa px-5 text-sm font-semibold text-white disabled:opacity-40; }
+  .btn-2 { @apply inline-flex min-h-11 items-center justify-center rounded-full border border-ameixa/30 px-4 text-sm font-semibold text-ameixa disabled:opacity-40; }
+  .card { @apply rounded-2xl border border-nude bg-white p-4; }
+  .field { @apply min-h-11 w-full rounded-xl border border-nude bg-white px-3 py-2 text-base; }
+  .label { @apply mb-1 block text-sm font-semibold; }
+  .erro { @apply rounded-xl bg-red-50 p-3 text-sm text-red-800; }
+}
