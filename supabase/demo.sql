@@ -27,9 +27,9 @@ begin
     theme = 'rose', frame = 'arredondado', min_notice_hours = 2, cancel_limit_hours = 24,
     policy_text = E'Este é um salão de demonstração, com dados inventados.\nAvise com 24 horas de antecedência para remarcar ou cancelar.',
     headline = 'Unhas e cuidado em São Paulo', tagline = 'Um horário calmo, feito para você. Escolha o serviço, o dia e com quem.',
-    photo_url = '/marca/demo-1.jpg', hero_detail_url = '/marca/demo-2.jpg',
-    gallery = '{/marca/demo-3.jpg,/marca/demo-4.jpg,/marca/demo-5.jpg,/marca/demo-2.jpg}',
-    about_title = 'Uma equipe, um mesmo cuidado', about_url = '/marca/demo-4.jpg', space_url = '/marca/demo-5.jpg',
+    photo_url = '/marca/demo-foto-1.jpg', hero_detail_url = '/marca/demo-foto-2.jpg',
+    gallery = '{/marca/demo-foto-3.jpg,/marca/demo-foto-4.jpg,/marca/demo-foto-5.jpg,/marca/demo-foto-2.jpg}',
+    about_title = 'Uma equipe, um mesmo cuidado', about_url = '/marca/demo-foto-4.jpg', space_url = '/marca/demo-foto-5.jpg',
     about_text = E'Três profissionais, cada uma com a própria agenda.\n\nVocê escolhe com quem quer ser atendida, ou deixa o sistema encontrar o primeiro horário livre.',
     footer_text = 'Que tal um tempo só seu?'
   where id = v;
@@ -83,6 +83,15 @@ begin
       end loop;
     end loop;
   end loop;
+
+  -- Retratos ilustrados (não são pessoas reais) e fotos de uso livre: ver docs/fotos-demo.md.
+  update staff set photo_url = '/marca/demo-equipe-' || (position + 1) || '.jpg' where professional_id = v;
+  update services set image_url = '/marca/demo-serv-' || position || '.jpg' where professional_id = v;
+  -- Alguns próximos horários com foto de inspiração. Os arquivos ficam no bucket "inspiracoes", pasta "demo".
+  update appointments a set inspiration = 'demo/insp-' || (1 + x.n % 3) || '.jpg'
+    from (select id, row_number() over (partition by staff_id order by starts_at) n
+            from appointments where professional_id = v and status = 'confirmed') x
+   where a.id = x.id and x.n in (1, 3, 5);
 
   -- Liga as contas de demonstração, se já existirem em Authentication > Users.
   insert into admins (user_id, professional_id) select id, v from auth.users where email = 'demo@exemplo.com'

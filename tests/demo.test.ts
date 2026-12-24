@@ -18,6 +18,9 @@ describe("salão de demonstração", () => {
     expect(await count("appointments", demo)).toBeGreaterThan(200);
     expect(await count("staff", demo)).toBe(3);
     expect(await count("admins", demo)).toBe(1);
+    expect((await t.q("select count(*)::int n from staff where professional_id = $1 and photo_url <> ''", [demo]))[0].n).toBe(3);
+    expect((await t.q("select count(*)::int n from services where professional_id = $1 and image_url <> ''", [demo]))[0].n).toBe(7);
+    expect((await t.q("select count(*)::int n from appointments where professional_id = $1 and inspiration <> ''", [demo]))[0].n).toBeGreaterThan(0);
     expect(await count("appointments", P)).toBe(1);
     expect(await t.q("select * from notifications")).toHaveLength(0);
     expect((await t.q("select count(*)::int n from appointments where professional_id = $1 and status = 'completed'", [demo]))[0].n).toBeGreaterThan(50);
