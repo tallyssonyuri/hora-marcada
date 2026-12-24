@@ -1,6 +1,7 @@
 import Link from "next/link";
 import Shell from "@/components/Shell";
 import StatusBadge from "@/components/StatusBadge";
+import { salonPath } from "@/lib/salon";
 import { dateLong, money, time, whatsapp } from "@/lib/format";
 import { publicProfile, supabaseServer } from "@/lib/supabase-server";
 import type { Appointment } from "@/lib/types";
@@ -13,7 +14,8 @@ export const metadata = { title: "Meus agendamentos" };
 export default async function Page() {
   const db = await supabaseServer();
   const [{ data: { user } }, profile] = await Promise.all([db.auth.getUser(), publicProfile()]);
-  const list = user ? (((await db.rpc("my_appointments")).data ?? []) as Appointment[]) : [];
+  const base = salonPath(profile);
+  const list = user ? (((await db.rpc("my_appointments", profile.slug ? { p_slug: profile.slug } : {})).data ?? []) as Appointment[]) : [];
   return (
     <Shell name={profile.name}>
       <h1>Meus agendamentos</h1>
@@ -23,7 +25,7 @@ export default async function Page() {
             <StatusBadge status={a.deposit ? "pending" : a.status} />
             <p className="mt-2 font-medium first-letter:uppercase">{dateLong(a.starts_at)}, {time(a.starts_at)}</p>
             <p className="dica">{a.services.join(", ")} · {money(a.total_cents)}</p>
-            <Link className="link mt-2 inline-block text-sm" href={`/agendar?servicos=${a.service_ids.join(",")}`}>Agendar de novo</Link>
+            <Link className="link mt-2 inline-block text-sm" href={`${base}/agendar?servicos=${a.service_ids.join(",")}`}>Agendar de novo</Link>
           </li>))}
         </ul>
       )}
@@ -43,7 +45,7 @@ export default async function Page() {
         <section className="card mt-4">
           <h2 className="text-lg!">Crie sua conta (opcional)</h2>
           <p className="dica mt-2">Entre antes de agendar e seus horários ficam guardados aqui.</p>
-          <Account />
+          <Account base={base} />
         </section>
       )}
     </Shell>

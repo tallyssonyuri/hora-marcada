@@ -5,7 +5,8 @@ const config: NextConfig = {
     return [{
       source: "/:path*",
       headers: [
-        { key: "Referrer-Policy", value: "no-referrer" }, // o link secreto não vaza para outros sites
+        // O link secreto não vai para outros sites. "no-referrer" mandaria Origin nulo nos formulários e o login falharia.
+        { key: "Referrer-Policy", value: "same-origin" },
         { key: "X-Content-Type-Options", value: "nosniff" },
         { key: "X-Frame-Options", value: "DENY" },
         { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },

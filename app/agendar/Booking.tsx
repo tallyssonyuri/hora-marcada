@@ -1,5 +1,6 @@
 "use client";
 import PhoneField from "@/components/PhoneField";
+import { salonPath } from "@/lib/salon";
 import { ArrowLeft, Clock } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -12,21 +13,25 @@ import SlotPicker from "@/components/SlotPicker";
 import Turnstile, { TURNSTILE_KEY } from "@/components/Turnstile";
 import { dateLong, duration, errorText, money, brDate, phoneLabel, time, whatsapp } from "@/lib/format";
 import { supabaseBrowser } from "@/lib/supabase-browser";
-import type { Conflict, Profile, Service } from "@/lib/types";
+import StaffPicker from "@/components/StaffPicker";
+import type { Conflict, Profile, Service, TeamMember } from "@/lib/types";
+import ModeToggle from "@/components/ModeToggle";
 
 const newToken = () => Array.from(crypto.getRandomValues(new Uint8Array(32)), (b) => b.toString(16).padStart(2, "0")).join("");
 const STEPS = ["Serviços", "Dia e horário", "Seus dados", "Confirmação"];
 
-export default function Booking({ profile, services, conflicts, initial, account }: {
-  profile: Profile; services: Service[]; conflicts: Conflict[]; initial: string[];
+export default function Booking({ profile, services, conflicts, initial, account, team }: {
+  profile: Profile; services: Service[]; conflicts: Conflict[]; initial: string[]; team: TeamMember[];
   account: { email: string; name: string; phone: string; birthday: string } | null;
 }) {
   const router = useRouter();
+  const base = salonPath(profile);
   const db = useMemo(supabaseBrowser, []);
   const [token] = useState(newToken); // o mesmo token em cliques repetidos evita reserva duplicada
   const [step, setStep] = useState(1);
   const [ids, setIds] = useState<string[]>(initial);
   const [start, setStart] = useState("");
+  const [staff, setStaff] = useState(""); // vazio: sem preferência
   const [form, setForm] = useState({ name: "", phone: "", birthday: "", promos: false, email: "", notes: "", accept: false, website: "" });
   const [login, setLogin] = useState(false);
   const [photo, setPhoto] = useState<{ blob: Blob; url: string } | null>(null);
@@ -49,19 +54,24 @@ export default function Booking({ profile, services, conflicts, initial, account
   const minutes = chosen.reduce((n, s) => n + s.duration_minutes, 0);
   const clash = (s: Service) => services.find((o) => ids.includes(o.id) && conflicts.some((c) => (c.a === s.id && c.b === o.id) || (c.b === s.id && c.a === o.id)));
 
+  // Só quem faz todos os serviços escolhidos. Com uma só, não há o que perguntar.
+  const eligible = team.filter((m) => ids.every((i) => m.service_ids.includes(i)));
+  const nobody = team.length > 0 && ids.length > 0 && eligible.length === 0;
+  const who = eligible.find((m) => m.id === staff);
+
   const loadDays = useCallback(async (d_from: string, d_to: string) => {
     void version; // recarrega depois de um conflito
-    const { data, error } = await db.rpc("available_days", { p: profile.id, ids, d_from, d_to });
+    const { data, error } = await db.rpc("available_days", { p: profile.id, ids, d_from, d_to, ...(staff ? { p_staff: staff } : {}) });
     return error ? null : (data as string[]);
-  }, [db, profile.id, ids, version]);
+  }, [db, profile.id, ids, staff, version]);
   const loadSlots = useCallback(async (d: string) => {
     void version;
-    const { data, error } = await db.rpc("available_slots", { p: profile.id, ids, d });
+    const { data, error } = await db.rpc("available_slots", { p: profile.id, ids, d, ...(staff ? { p_staff: staff } : {}) });
     return error ? null : (data as string[]);
-  }, [db, profile.id, ids, version]);
+  }, [db, profile.id, ids, staff, version]);
 
   function toggle(s: Service) {
-    setStart("");
+    setStart(""); setStaff("");
     setIds((cur) => {
       if (cur.includes(s.id)) return cur.filter((i) => i !== s.id);
       if (!profile.allow_multiple && !s.is_addon) return [...cur.filter((i) => services.find((x) => x.id === i)?.is_addon), s.id];
@@ -73,7 +83,7 @@ export default function Booking({ profile, services, conflicts, initial, account
     setSending(true); setError("");
     const { accept, ...data } = form;
     let code: string | undefined;
-    try { code = (await book({ ...data, accept: accept as true, website: data.website as "", p: profile.id, ids, start, token, captcha })).error; }
+    try { code = (await book({ ...data, accept: accept as true, website: data.website as "", p: profile.id, ids, start, token, captcha, staff: staff || undefined })).error; }
     catch { code = "network"; }
     // Só para montar o link do WhatsApp na próxima tela; o telefone não vai no endereço.
     if (!code) try { sessionStorage.setItem(`zap:${token}`, data.phone); } catch {}
@@ -92,7 +102,7 @@ export default function Booking({ profile, services, conflicts, initial, account
   const phoneOk = /^(55)?[1-9]\d{9,10}$/.test(form.phone.replace(/\D/g, ""));
   const emailOk = form.email.trim() === "" || /^\S+@\S+\.\S+$/.test(form.email.trim());
   const birthdayOk = !!form.birthday;
-  const valid = [chosen.some((s) => !s.is_addon), !!start, form.name.trim().length > 1 && phoneOk && emailOk && birthdayOk, form.accept && (!TURNSTILE_KEY || !!captcha)][step - 1];
+  const valid = [chosen.some((s) => !s.is_addon) && !nobody, !!start, form.name.trim().length > 1 && phoneOk && emailOk && birthdayOk, form.accept && (!TURNSTILE_KEY || !!captcha)][step - 1];
   const heading = (text: string) => <h1 ref={title} tabIndex={-1} className="outline-none!">{text}</h1>;
 
   const option = (s: Service) => {
@@ -118,9 +128,9 @@ export default function Booking({ profile, services, conflicts, initial, account
     <>
       <header className="border-b border-linha bg-white">
         <div className="mx-auto flex min-h-16 max-w-2xl items-center justify-between px-4">
-          {step === 1 ? <Link href="/" className="btn-2 pl-3! pr-5!"><ArrowLeft className="size-4" aria-hidden />Início</Link>
+          {step === 1 ? <Link href={base || "/"} className="btn-2 pl-3! pr-5!"><ArrowLeft className="size-4" aria-hidden />Início</Link>
             : <button className="btn-2 pl-3! pr-5!" disabled={sending} onClick={() => { setError(""); setStep(step - 1); }}><ArrowLeft className="size-4" aria-hidden />Voltar</button>}
-          <p className="dica">Passo {step} de 4<span className="sr-only">: {STEPS[step - 1]}</span></p>
+          <div className="flex items-center gap-2"><p className="dica">Passo {step} de 4<span className="sr-only">: {STEPS[step - 1]}</span></p><ModeToggle /></div>
         </div>
         <div className="mx-auto grid max-w-2xl grid-cols-4 gap-1 px-4" aria-hidden>
           {STEPS.map((s, i) => <span key={s} className={`h-1 rounded-full transition-colors ${i < step ? "bg-tinta" : "bg-linha"}`} />)}
@@ -134,11 +144,13 @@ export default function Booking({ profile, services, conflicts, initial, account
           <p className="dica mt-2">{profile.allow_multiple ? "Escolha um ou mais serviços." : "Escolha um serviço e, se quiser, complementos."}</p>
           <ul className="mt-6 space-y-3">{main.map(option)}</ul>
           {addons.length > 0 && (<><h2 className="mt-8 text-lg!">Complementos</h2><ul className="mt-3 space-y-3">{addons.map(option)}</ul></>)}
+          {nobody && <p role="alert" className="erro mt-6">Nenhuma profissional faz todos esses serviços juntos. Marque um de cada vez.</p>}
         </>)}
 
         {step === 2 && (<>
           {heading("Escolha o horário")}
-          <div className="mt-6"><SlotPicker key={version} days={profile.max_days_ahead} loadDays={loadDays} loadSlots={loadSlots} value={start} onChange={setStart} /></div>
+          {eligible.length > 1 && <StaffPicker team={eligible} value={staff} anyLabel="Sem preferência" onChange={(id) => { setStaff(id); setStart(""); }} />}
+          <div className="mt-6"><SlotPicker key={`${version}-${staff}`} days={profile.max_days_ahead} loadDays={loadDays} loadSlots={loadSlots} value={start} onChange={setStart} /></div>
         </>)}
 
         {step === 3 && (<>
@@ -148,7 +160,7 @@ export default function Booking({ profile, services, conflicts, initial, account
               <button type="button" className="flex min-h-11 w-full items-center justify-between gap-3 text-left text-sm" aria-expanded={login} onClick={() => setLogin(!login)}>
                 <span>Já tem conta? <span className="link font-medium">Entrar</span></span><span className="dica">opcional</span>
               </button>
-              {login && <Account login back={`/agendar?servicos=${ids.join(",")}`} />}
+              {login && <Account base={base} login back={`/agendar?servicos=${ids.join(",")}`} />}
             </div>
           )}
           <p className="dica mt-4"><span className="text-perigo" aria-hidden>*</span> campos obrigatórios</p>
@@ -178,14 +190,14 @@ export default function Booking({ profile, services, conflicts, initial, account
 
         {step === 4 && (<>
           {heading("Confira e confirme")}
-          <div className="mt-6 rounded-t-2xl bg-tinta px-5 py-5 text-center text-white">
+          <div className="faixa-escura mt-6 rounded-t-2xl bg-tinta px-5 py-5 text-center text-white">
             <p className="text-xs uppercase tracking-[0.18em] text-white/70">Seu horário</p>
             <p className="mt-2 font-titulo text-4xl tabular-nums">{time(start)}</p>
             <p className="mt-1 first-letter:uppercase">{dateLong(start)}</p>
           </div>
           <dl className="card divide-y divide-linha rounded-t-none! py-1!">
             {[["Serviços", chosen.map((s) => s.name).join(", ")],
-              ["Onde", profile.address], ["Nome", form.name], ["WhatsApp", form.phone], ["Aniversário", brDate(form.birthday)], ["E-mail", form.email], ["Foto", photo ? "Anexada" : ""], ["Total", money(total)]].map(([label, value]) => value && (
+              ["Profissional", eligible.length > 1 ? who?.name ?? "Sem preferência" : ""], ["Onde", profile.address], ["Nome", form.name], ["WhatsApp", form.phone], ["Aniversário", brDate(form.birthday)], ["E-mail", form.email], ["Foto", photo ? "Anexada" : ""], ["Total", money(total)]].map(([label, value]) => value && (
               <div key={label as string} className="grid grid-cols-[6rem_1fr] gap-3 py-3"><dt className="dica">{label}</dt><dd className="break-words">{value}</dd></div>
             ))}
           </dl>
@@ -195,7 +207,7 @@ export default function Booking({ profile, services, conflicts, initial, account
           {profile.policy_text && <section className="mt-6"><h2 className="text-lg!">Política de atendimento</h2><p className="dica mt-2 whitespace-pre-line">{profile.policy_text}</p></section>}
           <label className="mt-5 flex items-start gap-3 text-sm">
             <input type="checkbox" checked={form.accept} onChange={(e) => setForm({ ...form, accept: e.target.checked })} />
-            <span>Li e aceito a política de atendimento e a <Link href="/privacidade" target="_blank" className="link">política de privacidade</Link>. <span className="text-perigo" aria-hidden>*</span></span>
+            <span>Li e aceito a política de atendimento e a <Link href={`${base}/privacidade`} target="_blank" className="link">política de privacidade</Link>. <span className="text-perigo" aria-hidden>*</span></span>
           </label>
           {TURNSTILE_KEY && <Turnstile key={version} onToken={setCaptcha} />}
         </>)}

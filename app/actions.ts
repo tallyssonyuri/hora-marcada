@@ -36,7 +36,7 @@ const Booking = z.object({
   p: z.guid(), ids: z.array(z.guid()).min(1).max(8), start: z.iso.datetime({ offset: true }),
   name: z.string().trim().min(2).max(80), phone: z.string().max(25), email: z.union([z.literal(""), z.email().max(200)]),
   notes: z.string().max(500), token: TOKEN, accept: z.literal(true), captcha: z.string().max(4000), website: z.literal(""),
-  birthday: z.iso.date().refine((d) => d >= "1900-01-01" && d < ymd()), promos: z.boolean(),
+  birthday: z.iso.date().refine((d) => d >= "1900-01-01" && d < ymd()), promos: z.boolean(), staff: z.guid().optional(),
 });
 
 export async function book(input: z.input<typeof Booking>): Promise<Result> {
@@ -51,7 +51,7 @@ export async function book(input: z.input<typeof Booking>): Promise<Result> {
   await service.rpc("expire_deposits");
   const { error } = await service.rpc("book_appointment", {
     p: v.p, ids: v.ids, p_start: v.start, p_name: v.name, p_phone: v.phone, p_email: v.email, p_notes: v.notes,
-    p_token: v.token, p_accept: v.accept, p_user: user?.id ?? null, p_source: source(ip),
+    p_token: v.token, p_accept: v.accept, p_user: user?.id ?? null, p_source: source(ip), ...(v.staff ? { p_staff: v.staff } : {}),
   });
   if (error) {
     const code = errorCode(error.message);
@@ -114,8 +114,9 @@ export async function cancel(token: string, reason: string): Promise<Result> {
   return {};
 }
 
-export async function reschedule(token: string, start: string): Promise<Result> {
-  const { error } = await (await supabaseServer()).rpc("reschedule_appointment", { p_token: TOKEN.parse(token), p_start: start });
+export async function reschedule(token: string, start: string, staff?: string): Promise<Result> {
+  const { error } = await (await supabaseServer()).rpc("reschedule_appointment",
+    { p_token: TOKEN.parse(token), p_start: start, ...(staff ? { p_staff: z.guid().parse(staff) } : {}) });
   if (error) return { error: errorCode(error.message) };
   sendMail();
   return {};

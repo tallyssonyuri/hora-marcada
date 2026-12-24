@@ -2,12 +2,14 @@
 import PhoneField from "@/components/PhoneField";
 import { startTransition, useActionState } from "react";
 import { duration, money } from "@/lib/format";
-import { saveBooking, type BookingValues } from "../../actions";
+import { saveBooking, type BookingState, type BookingValues } from "../../actions";
 
 type Item = { id: string; name: string; duration_minutes: number; price_cents: number };
 
-export default function BookingForm({ id, services, initial }: { id?: string; services: Item[]; initial: BookingValues }) {
-  const [state, action, pending] = useActionState(saveBooking, { values: initial });
+type Save = (prev: BookingState, form: FormData) => Promise<BookingState>;
+
+export default function BookingForm({ id, services, initial, team, save = saveBooking }: { id?: string; services: Item[]; initial: BookingValues; team: { id: string; name: string }[]; save?: Save }) {
+  const [state, action, pending] = useActionState(save, { values: initial });
   const v = initial;
   return (
     // onSubmit em vez de action: o que foi digitado continua na tela se houver erro.
@@ -26,6 +28,10 @@ export default function BookingForm({ id, services, initial }: { id?: string; se
           ))}
         </div>
       </fieldset>
+      {team.length > 1 && <label className="col-span-2"><span className="label">Profissional</span>
+        <select className="field" name="staff" defaultValue={team.some((s) => s.id === v.staff) ? v.staff : ""}>
+          <option value="">{id ? "Manter a atual" : "Quem estiver livre"}</option>{team.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+        </select></label>}
       <label><span className="label">Data</span><input className="field" type="date" name="date" required defaultValue={v.date} /></label>
       <label><span className="label">Hora</span><input className="field" type="time" name="time" required defaultValue={v.time} /></label>
       <label className="col-span-2"><span className="label">Observações</span><textarea className="field" name="notes" rows={3} maxLength={500} defaultValue={v.notes} /><span className="dica mt-1.5 block">A cliente vê este texto no link dela.</span></label>

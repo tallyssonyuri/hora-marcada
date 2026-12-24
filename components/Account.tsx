@@ -8,7 +8,7 @@ import { returnTo } from "@/lib/return-to";
 import { supabaseBrowser } from "@/lib/supabase-browser";
 
 /** Cadastro opcional: entrar, criar conta e pedir uma senha nova. */
-export default function Account({ login = false, back, onLogged }: { login?: boolean; back?: string; onLogged?: () => void }) {
+export default function Account({ login = false, back, onLogged, base = "" }: { login?: boolean; back?: string; onLogged?: () => void; base?: string }) {
   const router = useRouter();
   const [create, setCreate] = useState(!login);
   const [error, setError] = useState("");
@@ -35,7 +35,7 @@ export default function Account({ login = false, back, onLogged }: { login?: boo
   async function forgot() {
     if (!/^\S+@\S+\.\S+$/.test(email.trim())) return setError("Escreva o seu e-mail acima e toque de novo em \"Esqueci a senha\".");
     setBusy(true); setError("");
-    returnTo("/nova-senha");
+    returnTo(`${base}/nova-senha`);
     const { error } = await supabaseBrowser().auth.resetPasswordForEmail(email.trim(), { redirectTo: `${location.origin}/auth/callback` });
     setBusy(false);
     if (error) return setError("Não foi possível enviar o e-mail agora. Tente mais tarde ou fale com o salão.");

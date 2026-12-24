@@ -16,5 +16,11 @@ export async function GET(request: Request) {
     const { error } = await db.rpc("daily_routine");
     if (error) return Response.json({ erro: error.message }, { status: 500 });
   }
-  return Response.json(await processQueue(db));
+  // Vários salões enchem a fila: envia lote a lote, com um teto para caber no tempo da função.
+  const total = await processQueue(db);
+  for (let batch = 1; batch < 10 && total.sent + total.failed === batch * 20; batch++) {
+    const next = await processQueue(db);
+    total.sent += next.sent; total.failed += next.failed;
+  }
+  return Response.json(total);
 }

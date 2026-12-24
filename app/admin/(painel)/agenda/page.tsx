@@ -3,14 +3,18 @@ import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import Link from "next/link";
 import AppointmentList, { APPT_COLUMNS, type Row } from "@/components/AppointmentList";
 import Flash from "@/components/Flash";
+import StaffFilter from "@/components/StaffFilter";
+import { team } from "@/lib/team";
 import Submit from "@/components/Submit";
 import { addDays, dayFull, dayLabel, monthLabel, monthStart, nextMonth, toIso, weekday, ymd } from "@/lib/format";
 import { requireAdmin } from "@/lib/supabase-server";
 import { createBlock } from "../../actions";
 
-export default async function Page({ searchParams }: { searchParams: Promise<{ d?: string; v?: string; erro?: string }> }) {
+export default async function Page({ searchParams }: { searchParams: Promise<{ d?: string; v?: string; erro?: string; p?: string }> }) {
   const q = await searchParams;
-  const { db } = await requireAdmin();
+  const { db, pid } = await requireAdmin();
+  const people = (await team(db, pid)).filter((s) => s.active);
+  const who = people.some((s) => s.id === q.p) ? q.p! : "";
   const today = ymd();
   const d = /^\d{4}-\d\d-\d\d$/.test(q.d ?? "") && !Number.isNaN(Date.parse(q.d!)) ? q.d! : today;
   const view = q.v === "semana" || q.v === "mes" ? q.v : "dia";
@@ -22,9 +26,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ d
   const { data, error } = await db.from("appointments").select(APPT_COLUMNS).neq("status", "cancelled")
     .gte("starts_at", toIso(from, "00:00")).lt("starts_at", toIso(to, "00:00")).order("starts_at");
   if (error) throw new Error("Falha ao carregar a agenda");
-  const rows = data as unknown as Row[];
+  const rows = (data as unknown as Row[]).filter((r) => !who || r.staff_id === who);
   const on = (day: string) => rows.filter((r) => ymd(new Date(r.starts_at)) === day);
-  const href = (day: string, v = view) => `/admin/agenda?d=${day}&v=${v}`;
+  const href = (day: string, v = view, p = who) => `/admin/agenda?d=${day}&v=${v}${p ? `&p=${p}` : ""}`;
   const arrow = "grid size-11 place-items-center rounded-full hover:bg-creme";
 
   return (
@@ -43,6 +47,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ d
         <Link className={arrow} href={href(next)} aria-label="Próximo"><ChevronRight className="size-5" /></Link>
       </div>
       <Flash erro={q.erro} />
+      <StaffFilter team={people} current={who} href={(id) => href(d, view, id)} />
 
       {view === "mes" ? (
         <div className="mt-5 grid grid-cols-7 gap-1.5 text-center text-sm">
@@ -72,6 +77,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ d
             <label className="col-span-2"><span className="label">Data</span><input className="field" type="date" name="date" defaultValue={d} required /></label>
             <label><span className="label">De</span><input className="field" type="time" name="from" required /></label>
             <label><span className="label">Até</span><input className="field" type="time" name="to" required /></label>
+            {people.length > 1 && <label className="col-span-2"><span className="label">Quem</span><select className="field" name="staff" defaultValue={who}><option value="">Toda a equipe</option>{people.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>}
             <label className="col-span-2"><span className="label">Motivo</span><input className="field" name="reason" maxLength={100} placeholder="Só você vê" /></label>
             <Submit className="btn col-span-2" busy="Bloqueando…">Bloquear</Submit>
           </form>

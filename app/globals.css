@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-/* Paleta da marca Gabriella Marcondes: papel, areia, nude e tinta. */
+/* Paletas do site. A padrão (nude) veio do catálogo da primeira profissional. */
 @theme {
   --color-papel: #f8f4f0;
   --color-creme: #ece3da;
@@ -35,6 +35,32 @@
   --color-papel: #faf7fb; --color-creme: #efe6f1; --color-linha: #e4d7e7; --color-areia: #c6acce; --color-taupe: #714a7d; --color-tinta: #361f40;
 }
 
+/* Modo escuro: as mesmas paletas, invertidas. "white" é a cor das superfícies (cartões e campos)
+   e do texto sobre os botões, por isso troca junto. O atributo vem do script de app/layout.tsx. */
+:root[data-modo="escuro"] {
+  color-scheme: dark;
+  --color-papel: #17110e; --color-white: #211915; --color-creme: #2e231d; --color-linha: #382c25; --color-areia: #5e4a3c; --color-taupe: #c3a48d; --color-tinta: #f3e9e1;
+  --color-perigo: #f0948a; --color-sucesso: #93c8a0; --shadow-suave: none;
+}
+:root[data-tema="areia"][data-modo="escuro"] {
+  --color-papel: #121110; --color-white: #1b1917; --color-creme: #272421; --color-linha: #33302b; --color-areia: #575044; --color-taupe: #bfae92; --color-tinta: #f1eee8;
+}
+:root[data-tema="vinho"][data-modo="escuro"] {
+  --color-papel: #170e10; --color-white: #211517; --color-creme: #2f1d21; --color-linha: #3b262a; --color-areia: #6b3d46; --color-taupe: #d9a0a9; --color-tinta: #f6e8e9;
+}
+:root[data-tema="rose"][data-modo="escuro"] {
+  --color-papel: #170f11; --color-white: #22171a; --color-creme: #302024; --color-linha: #3c292e; --color-areia: #6a454d; --color-taupe: #dba7b1; --color-tinta: #f7eaeb;
+}
+:root[data-tema="caramelo"][data-modo="escuro"] {
+  --color-papel: #17100a; --color-white: #211810; --color-creme: #302316; --color-linha: #3c2d1d; --color-areia: #66492c; --color-taupe: #d3a87d; --color-tinta: #f6ebde;
+}
+:root[data-tema="oliva"][data-modo="escuro"] {
+  --color-papel: #11130d; --color-white: #1a1d14; --color-creme: #262a1d; --color-linha: #323726; --color-areia: #525a3a; --color-taupe: #b9c093; --color-tinta: #eef0e2;
+}
+:root[data-tema="ameixa"][data-modo="escuro"] {
+  --color-papel: #130f16; --color-white: #1d1721; --color-creme: #2a2130; --color-linha: #362b3d; --color-areia: #5a4766; --color-taupe: #c6a7d0; --color-tinta: #f3ebf5;
+}
+
 @layer base {
   html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
   body { @apply bg-papel text-tinta font-sans leading-relaxed antialiased; }
@@ -58,7 +84,7 @@
   .filete { display: block; width: 3rem; height: 1px; background: var(--color-taupe); }
   .surge { animation: surge 0.7s ease-out backwards; }
   @keyframes surge { from { opacity: 0; transform: translateY(12px); } }
-  .logo { display: block; aspect-ratio: 1010 / 327; background: currentColor; mask: url(/marca/logo.png) center / contain no-repeat; }
+  .logo { display: block; aspect-ratio: 1010 / 327; background: currentColor; mask-position: center; mask-size: contain; mask-repeat: no-repeat; }
   .btn { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-tinta px-6 text-sm font-medium text-white transition hover:bg-tinta/85 disabled:bg-creme disabled:text-taupe; }
   .btn-2 { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-areia bg-white px-4 text-sm font-medium transition hover:border-tinta disabled:opacity-50; }
   .btn-perigo { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-perigo/40 bg-white px-4 text-sm font-medium text-perigo transition hover:border-perigo; }
@@ -72,6 +98,21 @@
   .ok { @apply rounded-xl border border-sucesso/25 bg-sucesso/5 px-4 py-3 text-sm text-sucesso; }
   .barra { @apply fixed inset-x-0 bottom-0 z-10 border-t border-linha bg-white/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur; }
 }
+
+/* Rodapé e resumo do horário continuam escuros no modo escuro, em vez de virarem blocos claros. */
+:root[data-modo="escuro"] .faixa-escura { --color-white: var(--color-tinta); background-color: var(--color-creme); color: var(--color-tinta); }
+:root[data-modo="escuro"] .faixa-escura .botao-inverso { background-color: var(--color-tinta); color: var(--color-papel); }
+:root:not([data-modo="escuro"]) .so-escuro, :root[data-modo="escuro"] .so-claro { display: none; }
+
+/* Formato das fotos. "Arco" é o desenho das próprias telas; os outros substituem os cantos. */
+[data-moldura="arredondado"] .moldura { border-radius: 1.5rem; }
+[data-moldura="arredondado"] .moldura-mini { border-radius: 0.75rem; }
+[data-moldura="reto"] .moldura { border-radius: 0; }
+[data-moldura="organico"] .moldura { border-radius: 38% 8% / 30% 6%; }
+[data-moldura="organico"] li:nth-child(even) .moldura, [data-moldura="organico"] li:nth-child(even).moldura { border-radius: 8% 38% / 6% 30%; }
+[data-moldura="organico"] .moldura-detalhe { border-radius: 58% 42% 46% 54% / 48% 56% 44% 52%; }
+[data-moldura="organico"] .moldura-mini { border-radius: 40% 12% / 40% 12%; }
+.previa[data-moldura="arredondado"] .moldura { border-radius: 0.5rem; }
 
 /* Campo obrigatório ganha asterisco sozinho, a partir do próprio `required`. */
 label:has(input:required, select:required, textarea:required) > .label::after {

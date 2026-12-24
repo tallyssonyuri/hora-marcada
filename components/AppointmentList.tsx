@@ -2,17 +2,20 @@ import { MessageCircle } from "lucide-react";
 import Link from "next/link";
 import { confirmDeposit, setStatus } from "@/app/admin/actions";
 import { dateLong, dayLabel, money, phoneLabel, time, whatsapp, ymd } from "@/lib/format";
+import { requireAdmin } from "@/lib/supabase-server";
+import { team } from "@/lib/team";
 import { inspirations } from "./inspirations";
 import LinkButton from "./LinkButton";
 import StatusBadge from "./StatusBadge";
 import Submit from "./Submit";
 
-export const APPT_COLUMNS = "id, kind, starts_at, ends_at, status, notes, total_cents, contact_name, client_id, cancelled_by, cancel_reason, deposit_cents, deposit_due, deposit_claimed_at, deposit_paid_at, clients(phone), appointment_services(name)";
+export const APPT_COLUMNS = "id, kind, starts_at, ends_at, status, notes, total_cents, contact_name, client_id, cancelled_by, cancel_reason, deposit_cents, deposit_due, deposit_claimed_at, deposit_paid_at, staff_id, block_group, staff(name, professional_id), clients(phone), appointment_services(name)";
 export type Row = {
   id: string; kind: string; starts_at: string; ends_at: string; status: string; notes: string;
   total_cents: number; contact_name: string; client_id: string | null; cancelled_by: string | null; cancel_reason: string;
   deposit_cents: number; deposit_due: string | null; deposit_claimed_at: string | null; deposit_paid_at: string | null;
   clients: { phone: string } | null; appointment_services: { name: string }[];
+  staff_id: string; block_group: string | null; staff: { name: string; professional_id: string } | null;
 };
 
 function StatusForm({ id, status, back, children, label, className = "btn-2" }: { id: string; status: string; back: string; children?: React.ReactNode; label: string; className?: string }) {
@@ -28,9 +31,14 @@ function StatusForm({ id, status, back, children, label, className = "btn-2" }: 
 export default async function AppointmentList({ rows, back, showDay, empty = "Nenhum horário marcado." }: { rows: Row[]; back: string; showDay?: boolean; empty?: string }) {
   if (rows.length === 0) return <p className="dica mt-3 rounded-2xl border border-dashed border-areia px-5 py-6">{empty}</p>;
   const photos = await inspirations(rows.map((r) => r.id));
+  // Com uma só profissional, o nome não acrescenta nada. O bloqueio da equipe toda aparece uma vez.
+  const { db, pid } = await requireAdmin();
+  const several = (await team(db, pid)).filter((s) => s.active).length > 1;
+  const blocks = new Set<string>();
+  const shown = rows.filter((r) => !r.block_group || (!blocks.has(r.block_group) && !!blocks.add(r.block_group)));
   return (
     <ul className="mt-3 space-y-3">
-      {rows.map((a) => {
+      {shown.map((a) => {
         const open = a.status === "confirmed", block = a.kind === "block", pending = open && !!a.deposit_due;
         return (
           <li key={a.id} className={`card flex gap-4 p-4! ${block ? "bg-creme! shadow-none!" : ""} ${a.status === "cancelled" ? "opacity-70" : ""}`}>
@@ -41,6 +49,7 @@ export default async function AppointmentList({ rows, back, showDay, empty = "Ne
                 <p className="font-medium">{block ? "Bloqueado" : a.client_id ? <Link className="hover:underline hover:decoration-areia hover:underline-offset-4" href={`/admin/clientes/${a.client_id}`}>{a.contact_name}</Link> : a.contact_name}</p>
                 {!block && <StatusBadge status={pending ? "pending" : a.status} />}
               </div>
+              {several && <p className="dica">{block && a.block_group ? "Toda a equipe" : `Com ${a.staff?.name}`}</p>}
               <p className="dica">{block ? a.notes : `${a.appointment_services.map((s) => s.name).join(", ")} · ${money(a.total_cents)}`}</p>
               {photos.has(a.id) && (
                 <a href={photos.get(a.id)} target="_blank" rel="noreferrer" className="link mt-2 flex w-fit items-center gap-3 text-sm">

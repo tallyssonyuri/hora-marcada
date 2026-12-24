@@ -49,12 +49,12 @@ export function render(n: Notification): { subject: string; html: string; text: 
     const links = client
       ? [n.token && !cancelled && button(`${siteUrl()}/agendamento/${n.token}`, "Ver, remarcar ou cancelar"),
          !cancelled && salon.address && button(mapsUrl(salon.address), "Como chegar"),
-         cancelled && button(`${siteUrl()}/agendar`, "Escolher outro horário"),
+         cancelled && button(`${siteUrl()}${a.salon?.path ?? ""}/agendar`, "Escolher outro horário"),
          button(whatsapp(salon.phone, `Olá! Sobre meu horário de ${when}.`), "WhatsApp")]
       : [button(`${siteUrl()}/admin/agenda?d=${ymd(new Date(a.starts_at))}`, "Abrir a agenda")];
     body = (client ? `<p>Olá, ${esc(a.name)}!</p>` : "") + `<table role="presentation">`
       + row("Quando", when) + (client ? "" : row("Cliente", `${a.name} · ${phoneLabel(a.phone ?? "")}`))
-      + row("Serviços", a.services.join(", ")) + row("Valor", money(a.total_cents))
+      + row("Serviços", a.services.join(", ")) + (a.staff ? row("Profissional", a.staff) : "") + row("Valor", money(a.total_cents))
       + (deposit && client ? row("Sinal", `${money(deposit.cents)} por Pix até ${time(deposit.due)}`) + (deposit.pix_key ? row("Chave Pix", deposit.pix_key) : "") : "")
       + (client && salon.address ? row("Onde", salon.address) : "") + (a.notes && !client ? row("Observações", a.notes) : "")
       + (cancelled && a.cancel_reason ? row("Motivo", a.cancel_reason) : "") + `</table><p>${links.filter(Boolean).join("")}</p>`

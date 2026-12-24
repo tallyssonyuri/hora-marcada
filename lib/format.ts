@@ -37,8 +37,16 @@ export const mapsUrl = (address: string) => `https://www.google.com/maps/search/
 export const STATUS: Record<string, string> = { confirmed: "Confirmado", completed: "Concluído", no_show: "Falta", cancelled: "Cancelado", pending: "Aguardando sinal" };
 
 const ERRORS: Record<string, string> = {
+  salon_unavailable: "Este salão não está recebendo agendamentos pelo site. Fale pelo WhatsApp.",
+  slug_taken: "Esse endereço já é de outro salão. Escolha outro.",
+  default_salon: "O salão principal não pode ser suspenso nem excluído.",
+  confirm_delete: "Para excluir, suspenda o salão e digite o endereço dele exatamente.",
+  invite_invalid: "Este convite venceu ou já foi usado. Peça um novo.",
+  already_admin: "Esta conta já tem acesso a um painel. Use outro e-mail, ou abra o link em uma janela anônima.",
   slot_unavailable: "Esse horário acabou de ser reservado ou não está mais disponível. Escolha outro.",
   block_conflict: "Há horários marcados nesse intervalo. Confira a lista do dia e remarque ou cancele antes de bloquear.",
+  staff_unavailable: "Essa profissional não faz todos os serviços escolhidos.",
+  last_staff: "O salão precisa de pelo menos uma profissional atendendo.",
   too_many: "Você já tem o número máximo de agendamentos em aberto. Fale com o salão para marcar outro.",
   too_late: "O prazo para alterar pelo site acabou. Fale com o salão.",
   invalid_services: "Essa combinação de serviços não pode ser agendada.",

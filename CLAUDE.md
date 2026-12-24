@@ -11,6 +11,9 @@ Requisitos e regras de negócio: `docs/requisitos.md`. Operação: `docs/operaca
 ## Regras
 - A disponibilidade tem uma única implementação: `free_slots`, no banco. Não recalcule horários em TypeScript.
 - Quem impede horário duplicado é a restrição `appointments_no_overlap`. Nunca a contorne.
+- `professionals` é o salão; `staff` é quem atende nele. Agenda, expediente e sobreposição são por `staff`. Na tela, escolha e nome da profissional só aparecem quando há mais de uma.
+- O site atende vários salões. Toda consulta e função nova filtra pelo salão (`professional_id`); teste o isolamento em `tests/salons.test.ts`. O salão do pedido vem de `publicProfile()`, e os links da cliente levam o prefixo `salonPath()`.
+- Nada de marca de um salão no código: nome, logo, fotos e textos vêm do banco.
 - Toda tabela tem RLS. Função nova nasce liberada para todos no Supabase: revogue e conceda só o necessário, como no fim de `0002`.
 - O banco só muda por um arquivo novo em `supabase/migrations`. Não edite migração já aplicada.
 - `SUPABASE_SECRET_KEY` só em `lib/supabase-service.ts`. Páginas e ações do painel usam `requireAdmin()`.
