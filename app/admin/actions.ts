@@ -168,7 +168,7 @@ export async function saveService(form: FormData) {
     name: text(80).min(1), description: text(500),
     price: z.coerce.number().min(0).max(100000),
     duration_minutes: int(5, 600), prep_minutes: int(0, 120), cleanup_minutes: int(0, 120), margin_minutes: int(0, 120),
-    image_url: z.union([z.literal(""), z.url({ protocol: /^https$/ })]), position: int(0, 999),
+    image_url: image, position: int(0, 999),
     days: z.array(int(0, 6)).min(1),
   }), form, "/admin/servicos", { days: form.getAll("days") });
   const { price, days, ...rest } = v;
