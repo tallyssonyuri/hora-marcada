@@ -5,10 +5,10 @@ import Flash from "@/components/Flash";
 import Submit from "@/components/Submit";
 import { phoneLabel, whatsapp, ymd } from "@/lib/format";
 import { requireAdmin } from "@/lib/supabase-server";
-import { addClient } from "../../actions";
+import { addClient, importClients } from "../../actions";
 
-export default async function Page({ searchParams }: { searchParams: Promise<{ q?: string; erro?: string; ok?: string }> }) {
-  const { q = "", erro, ok } = await searchParams;
+export default async function Page({ searchParams }: { searchParams: Promise<{ q?: string; erro?: string; ok?: string; novas?: string }> }) {
+  const { q = "", erro, ok, novas } = await searchParams;
   const { db } = await requireAdmin();
   let query = db.from("clients").select("id, name, phone, blocked").not("phone", "like", "00%").order("name").limit(100);
   const term = q.replace(/[^\p{L}\p{N} ]/gu, "").trim(), digits = q.replace(/\D/g, "");
@@ -22,6 +22,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ q
     <>
       <h1>Clientes</h1>
       <Flash erro={erro} ok={ok} />
+      {novas !== undefined && <p role="status" className="ok mt-4">{novas === "1" ? "1 cliente importada." : `${Number(novas) || 0} clientes importadas.`}</p>}
       <form className="mt-5 flex gap-2" role="search"><input className="field" type="search" name="q" defaultValue={q} placeholder="Nome ou telefone" aria-label="Buscar cliente" /><button className="btn">Buscar</button></form>
       <details className="mt-3"><summary className="btn-2">Cadastrar cliente</summary>
         <form action={addClient} className="card mt-3 grid gap-4 sm:grid-cols-2">
@@ -29,6 +30,13 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ q
           <label><span className="label">WhatsApp com DDD</span><PhoneField name="phone" required /></label>
           <label><span className="label">E-mail (opcional)</span><input className="field" name="email" type="email" /></label>
           <Submit className="btn sm:col-span-2">Cadastrar</Submit>
+        </form></details>
+      <details className="mt-3"><summary className="btn-2">Importar lista</summary>
+        <form action={importClients} className="card mt-3 space-y-3">
+          <label className="block"><span className="label">Uma cliente por linha</span>
+            <textarea className="field" name="list" rows={6} required maxLength={60000} placeholder={"Nome; WhatsApp; aniversário (opcional)\nAna Souza; 11 98888-7777; 25/03/1995"} /></label>
+          <p className="dica">Você pode colar direto da planilha. Quem já está cadastrada não é alterada. Só importe contatos que já são seus clientes.</p>
+          <Submit className="btn">Importar</Submit>
         </form></details>
       {birthdays.length > 0 && !term && (
         <details className="card mt-3">

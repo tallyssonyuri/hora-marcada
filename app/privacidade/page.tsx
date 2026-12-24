@@ -1,5 +1,5 @@
 import Shell from "@/components/Shell";
-import { whatsapp } from "@/lib/format";
+import { phoneLabel, whatsapp } from "@/lib/format";
 import { publicProfile } from "@/lib/supabase-server";
 
 export const dynamic = "force-dynamic";
@@ -19,7 +19,9 @@ export default async function Page() {
     <Shell name={p.name}>
       <h1>Privacidade</h1>
       {p.privacy_text ? <p className="mt-6 whitespace-pre-line">{p.privacy_text}</p> : (
-        <div className="mt-8 space-y-7">{DEFAULT.map(([t, b]) => <section key={t}><h2 className="text-lg!">{t}</h2><p className="mt-2">{b}</p></section>)}</div>
+        <div className="mt-8 space-y-7">
+          <section><h2 className="text-lg!">Quem é responsável</h2><p className="mt-2">{[p.name, p.address, p.phone && `WhatsApp ${phoneLabel(p.phone)}`].filter(Boolean).join(" · ")}</p></section>
+          {DEFAULT.map(([t, b]) => <section key={t}><h2 className="text-lg!">{t}</h2><p className="mt-2">{b}</p></section>)}</div>
       )}
       <a className="btn-2 mt-8" target="_blank" rel="noreferrer" href={whatsapp(p.phone, "Olá! Tenho um pedido sobre os meus dados pessoais.")}>Falar sobre meus dados</a>
     </Shell>

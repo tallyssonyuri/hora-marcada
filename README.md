@@ -1,16 +1,18 @@
 # Hora Marcada
 
-Agendamento online para uma Nail Designer. Next.js 16, TypeScript, Tailwind e Supabase.
+Agendamento online para salões de beleza, com um ou vários salões no mesmo site. Next.js 16, TypeScript, Tailwind e Supabase.
 
 ## O que funciona
 - **Cliente:** serviços com fotos, próximo horário livre, reserva em 4 passos sem cadastro, link secreto para remarcar e cancelar, recuperação do link por e-mail, calendário, mapa e WhatsApp.
 - **Profissional (`/admin`):** dia com lembretes de amanhã, agenda (dia, semana, mês), encaixes, bloqueios, clientes, dados de saúde com consentimento, serviços, combinações proibidas, expediente, folgas, regras, atividade e verificação em duas etapas.
 - **Banco:** RLS em todas as tabelas, restrição contra horários sobrepostos, fila de e-mails e auditoria.
 
+- **Plataforma (`/plataforma`):** criar, pausar e excluir salões, convites e cobrança manual. Cada salão em `/nome-do-salao`.
+
 ## Como rodar
 1. Instale Node 22 e rode `npm install`.
 2. Crie um projeto em supabase.com (região São Paulo).
-3. No **SQL Editor**, execute, nesta ordem: `supabase/migrations/0001_schema.sql`, `supabase/seed.sql` (dados de exemplo) `supabase/migrations/0002_mvp_completo.sql`, `supabase/migrations/0003_tema.sql` `supabase/migrations/0004_mais_cores.sql` `supabase/migrations/0005_sinal.sql` e `supabase/migrations/0006_sinal_automatico.sql`. Para os dados reais da Gabriella, `supabase/dados_gabriella.sql`.
+3. No **SQL Editor**, execute `supabase/migrations/0001_schema.sql`, depois `supabase/seed.sql` (dados de exemplo) e, em ordem numérica, todas as demais migrações.
 4. Em **Authentication > Users**, crie o usuário da profissional. Copie o ID e execute:
    ```sql
    insert into admins values ('ID-DO-USUARIO', '00000000-0000-0000-0000-000000000001');
@@ -25,4 +27,4 @@ Opcionais, em `.env.example`: e-mails (Resend), proteção contra robôs (Cloudf
 `npm test` sobe um PostgreSQL temporário, sem instalar nada. Para usar outro servidor, defina `TEST_DATABASE_URL`: os testes criam e apagam bancos `hm_*` e `hora_marcada_modelo`, então nunca aponte para produção.
 
 ## Mais
-[Requisitos e regras](docs/requisitos.md) · [Publicação, backup e operação](docs/operacao.md)
+[Requisitos e regras](docs/requisitos.md) · [Guia da profissional](docs/guia-profissional.md) · [Publicação, backup e operação](docs/operacao.md)

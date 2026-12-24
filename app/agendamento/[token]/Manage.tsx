@@ -7,17 +7,21 @@ import { cancel, checkPayment, claimDeposit, reschedule, saveInspiration } from 
 import InspirationPicker from "@/components/InspirationPicker";
 import Account from "@/components/Account";
 import SlotPicker from "@/components/SlotPicker";
+import StaffPicker from "@/components/StaffPicker";
+import type { TeamMember } from "@/lib/types";
 import StatusBadge from "@/components/StatusBadge";
 import { dateLong, errorText, mapsUrl, money, time, whatsapp } from "@/lib/format";
 import { supabaseBrowser } from "@/lib/supabase-browser";
+import { salonPath } from "@/lib/salon";
 import type { Appointment, Profile } from "@/lib/types";
 
 const stamp = (iso: string) => new Date(iso).toISOString().replace(/[-:]|\.\d{3}/g, "");
 
-export default function Manage({ token, initial: a, profile, isNew, photo }: {
+export default function Manage({ team, token, initial: a, profile, isNew, photo }: { team: TeamMember[];
   token: string; initial: Appointment; profile: Profile; isNew: boolean; photo: string;
 }) {
   const router = useRouter();
+  const base = salonPath(profile);
   const db = useMemo(supabaseBrowser, []);
   const [mode, setMode] = useState<"" | "cancel" | "move">("");
   const [start, setStart] = useState("");
@@ -33,15 +37,16 @@ export default function Manage({ token, initial: a, profile, isNew, photo }: {
   const checkAccount = useCallback(async () => {
     const { data: { session } } = await db.auth.getSession();
     if (!session) return setAccount("out");
-    const { data } = await db.rpc("my_appointments");
+    const { data } = await db.rpc("my_appointments", profile.slug ? { p_slug: profile.slug } : {});
     setAccount((data as Appointment[] | null)?.some((x) => x.id === a.id) ? "saved" : "in");
-  }, [db, a.id]);
+  }, [db, a.id, profile.slug]);
   useEffect(() => { checkAccount(); }, [checkAccount]);
   const keep = useCallback(async () => {
     const { error } = await db.rpc("claim_appointment", { p_token: token });
     if (error) return setError("Não foi possível guardar este horário na conta.");
     setError(""); setAccount("saved");
   }, [db, token]);
+  const [staff, setStaff] = useState(""); // vazio: continua com a mesma
   const [own, setOwn] = useState({ phone: "", link: "" });
   useEffect(() => {
     let phone = "";
@@ -50,13 +55,13 @@ export default function Manage({ token, initial: a, profile, isNew, photo }: {
   }, [token]);
 
   const loadDays = useCallback(async (d_from: string, d_to: string) => {
-    const { data, error } = await db.rpc("reschedule_days", { p_token: token, d_from, d_to });
+    const { data, error } = await db.rpc("reschedule_days", { p_token: token, d_from, d_to, ...(staff ? { p_staff: staff } : {}) });
     return error ? null : (data as string[]);
-  }, [db, token]);
+  }, [db, token, staff]);
   const loadSlots = useCallback(async (d: string) => {
-    const { data, error } = await db.rpc("reschedule_slots", { p_token: token, d });
+    const { data, error } = await db.rpc("reschedule_slots", { p_token: token, d, ...(staff ? { p_staff: staff } : {}) });
     return error ? null : (data as string[]);
-  }, [db, token]);
+  }, [db, token, staff]);
 
   async function run(call: () => Promise<{ error?: string }>, message: string) {
     setBusy(true); setError(""); setDone("");
@@ -100,6 +105,7 @@ export default function Manage({ token, initial: a, profile, isNew, photo }: {
   const message = [
     `*Meu horário com ${profile.name}*`,
     `Atendimento: ${a.services.join(", ")}`,
+    a.staff && `Com: ${a.staff}`,
     `Quando: ${dateLong(a.starts_at)}, às ${time(a.starts_at)}`,
     `Valor: ${money(a.total_cents)}`,
     profile.address && `Onde: ${profile.address}`,
@@ -146,6 +152,7 @@ export default function Manage({ token, initial: a, profile, isNew, photo }: {
         <p className="mt-3 font-titulo text-xl first-letter:uppercase sm:text-2xl">{dateLong(a.starts_at)}</p>
         <p className="font-titulo text-3xl tabular-nums">{time(a.starts_at)}</p>
         <p className="mt-4">{a.services.join(", ")}</p>
+        {a.staff && <p className="dica">Com {a.staff}</p>}
         <p className="dica">{money(a.total_cents)}</p>
         {profile.address && <a href={mapsUrl(profile.address)} target="_blank" rel="noreferrer" className="mt-4 flex gap-2 border-t border-linha pt-4 text-sm"><MapPin className="mt-0.5 size-4 shrink-0 text-taupe" aria-hidden /><span>{profile.address} <span className="link">Como chegar</span></span></a>}
         {a.notes && <p className="dica mt-3">Observações: {a.notes}</p>}
@@ -178,11 +185,11 @@ export default function Manage({ token, initial: a, profile, isNew, photo }: {
       )}
       {active && future && account && (
         <section className="card mt-4">
-          {account === "saved" ? <p className="text-sm">Este horário está guardado na <Link href="/meus-agendamentos" className="link">sua conta</Link>.</p> : (<>
+          {account === "saved" ? <p className="text-sm">Este horário está guardado na <Link href={`${base}/meus-agendamentos`} className="link">sua conta</Link>.</p> : (<>
             <h2 className="text-lg!">Guardar na sua conta? <span className="dica font-normal">(opcional)</span></h2>
             <p className="dica mt-2">Seus horários ficam juntos e os dados já vêm preenchidos na próxima vez.</p>
             {account === "in" ? <button className="btn-2 mt-3" onClick={keep}>Guardar na minha conta</button>
-              : signing ? <Account back={`/agendamento/${token}`} onLogged={keep} />
+              : signing ? <Account base={base} back={`/agendamento/${token}`} onLogged={keep} />
               : <button className="btn-2 mt-3" onClick={() => setSigning(true)}>Criar conta ou entrar</button>}
           </>)}
         </section>
@@ -192,7 +199,7 @@ export default function Manage({ token, initial: a, profile, isNew, photo }: {
       <div className="mt-6 flex flex-wrap gap-2">
         <a className="btn-2" target="_blank" rel="noreferrer"
           href={whatsapp(profile.phone, `Olá! Sobre meu horário de ${dateLong(a.starts_at)}, ${time(a.starts_at)}.`)}><MessageCircle className="size-4" aria-hidden />Falar com o salão</a>
-        {(!active || !future) && <Link className="btn-2" href={`/agendar?servicos=${a.service_ids.join(",")}`}><RotateCcw className="size-4" aria-hidden />Agendar de novo</Link>}
+        {(!active || !future) && <Link className="btn-2" href={`${base}/agendar?servicos=${a.service_ids.join(",")}`}><RotateCcw className="size-4" aria-hidden />Agendar de novo</Link>}
       </div>
 
       {a.can_change && mode === "" && (
@@ -218,9 +225,13 @@ export default function Manage({ token, initial: a, profile, isNew, photo }: {
         <section className="mt-8 border-t border-linha pt-6">
           <h2>Novo horário</h2>
           <p className="dica mb-5 mt-1">O horário atual só é liberado quando o novo for confirmado.</p>
-          <SlotPicker key={version} days={profile.max_days_ahead} loadDays={loadDays} loadSlots={loadSlots} value={start} onChange={setStart} />
+          {(() => {
+            const options = team.filter((m) => a.service_ids.every((i) => m.service_ids.includes(i)));
+            return options.length > 1 && <div className="mb-5"><StaffPicker team={options} value={staff || a.staff_id || ""} onChange={(id) => { setStaff(id); setStart(""); }} /></div>;
+          })()}
+          <SlotPicker key={`${version}-${staff}`} days={profile.max_days_ahead} loadDays={loadDays} loadSlots={loadSlots} value={start} onChange={setStart} />
           <div className="mt-6 flex flex-wrap gap-2">
-            <button className="btn" disabled={!start || busy} onClick={() => run(() => reschedule(token, start), "Horário remarcado.")}>{busy ? "Remarcando…" : start ? `Remarcar para ${time(start)}` : "Escolha um horário"}</button>
+            <button className="btn" disabled={!start || busy} onClick={() => run(() => reschedule(token, start, staff || undefined), "Horário remarcado.")}>{busy ? "Remarcando…" : start ? `Remarcar para ${time(start)}` : "Escolha um horário"}</button>
             <button className="btn-2" disabled={busy} onClick={() => setMode("")}>Voltar</button>
           </div>
         </section>

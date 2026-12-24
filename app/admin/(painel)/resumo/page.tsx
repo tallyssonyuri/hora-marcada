@@ -1,6 +1,8 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { addDays, dayFull, dayLabel, money, monthLabel, monthStart, nextMonth, toIso, weekday, ymd } from "@/lib/format";
+import StaffFilter from "@/components/StaffFilter";
+import { team } from "@/lib/team";
 import { summarize, type ReportRow } from "@/lib/report";
 import { requireAdmin } from "@/lib/supabase-server";
 
@@ -11,9 +13,11 @@ const span = (from: string, to: string) => {
 };
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
-export default async function Page({ searchParams }: { searchParams: Promise<{ d?: string; v?: string }> }) {
+export default async function Page({ searchParams }: { searchParams: Promise<{ d?: string; v?: string; p?: string }> }) {
   const q = await searchParams;
-  const { db } = await requireAdmin();
+  const { db, pid } = await requireAdmin();
+  const people = await team(db, pid); // quem saiu continua nos números antigos
+  const who = people.some((s) => s.id === q.p) ? q.p! : "";
   const today = ymd();
   const d = /^\d{4}-\d\d-\d\d$/.test(q.d ?? "") && !Number.isNaN(Date.parse(q.d!)) ? q.d! : today;
   const week = q.v === "semana";
@@ -22,15 +26,15 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ d
   const prevFrom = week ? addDays(from, -7) : monthStart(addDays(from, -1));
 
   const { data, error } = await db.from("appointments")
-    .select("status, starts_at, ends_at, total_cents, client_id, appointment_services(name, price_cents)")
+    .select("staff_id, status, starts_at, ends_at, total_cents, client_id, appointment_services(name, price_cents)")
     .eq("kind", "booking").gte("starts_at", toIso(prevFrom, "00:00")).lt("starts_at", toIso(to, "00:00")).order("starts_at");
   if (error) throw new Error("Falha ao carregar o resumo");
-  const rows = data as unknown as ReportRow[];
+  const rows = (data as unknown as (ReportRow & { staff_id: string })[]).filter((r) => !who || r.staff_id === who);
   const now = new Date();
   const r = summarize(rows, span(from, to), now), before = summarize(rows, span(prevFrom, from), now);
 
   const title = week ? `${dayLabel(from)} a ${dayLabel(addDays(to, -1))}` : monthLabel(from);
-  const href = (day: string, v = week ? "semana" : "mes") => `/admin/resumo?v=${v}&d=${day}`;
+  const href = (day: string, v = week ? "semana" : "mes", p = who) => `/admin/resumo?v=${v}&d=${day}${p ? `&p=${p}` : ""}`;
   const arrow = "grid size-11 place-items-center rounded-full hover:bg-creme";
   const max = Math.max(...r.days.map((x) => x.done + x.ahead));
   const topService = r.services[0]?.cents || 1;
@@ -58,6 +62,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ d
           {(today < from || today >= to) && <Link className="link text-sm" href={href(today)}>Voltar para hoje</Link>}</div>
         <Link className={arrow} href={href(to)} aria-label={week ? "Próxima semana" : "Próximo mês"}><ChevronRight className="size-5" /></Link>
       </div>
+
+      <StaffFilter team={people} current={who} href={(id) => href(d, undefined, id)} />
 
       <section className="card mt-5">
         <p className="sobretitulo">Faturamento recebido</p>

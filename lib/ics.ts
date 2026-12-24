@@ -16,7 +16,7 @@ function fold(line: string) {
 export const ics = (a: Appointment, p: Profile, reminders: number[] = [24]) => [
   "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Hora Marcada//PT-BR", "BEGIN:VEVENT",
   `UID:${a.id}@hora-marcada`, `DTSTAMP:${stamp(new Date().toISOString())}`, `DTSTART:${stamp(a.starts_at)}`, `DTEND:${stamp(a.ends_at)}`,
-  `SUMMARY:${esc(`${p.name}: ${a.services.join(", ")}`)}`, `LOCATION:${esc(p.address)}`,
+  `SUMMARY:${esc(`${p.name}: ${a.services.join(", ")}${a.staff ? ` (com ${a.staff})` : ""}`)}`, `LOCATION:${esc(p.address)}`,
   ...reminders.flatMap((h) => ["BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:Lembrete", `TRIGGER:-PT${h}H`, "END:VALARM"]),
   "END:VEVENT", "END:VCALENDAR", "",
 ].map(fold).join("\r\n");

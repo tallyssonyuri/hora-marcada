@@ -37,7 +37,7 @@ export default async function setup() {
   await root.end();
   const db = new pg.Client(Object.assign(new URL(url), { pathname: "/hora_marcada_modelo" }).toString());
   await db.connect();
-  for (const f of ["tests/supabase-shim.sql", "supabase/migrations/0001_schema.sql", "supabase/seed.sql", "supabase/migrations/0002_mvp_completo.sql", "supabase/migrations/0003_tema.sql", "supabase/migrations/0004_mais_cores.sql", "supabase/migrations/0005_sinal.sql", "supabase/migrations/0006_sinal_automatico.sql", "supabase/migrations/0007_conta_cliente.sql", "supabase/migrations/0008_aniversario.sql", "supabase/migrations/0009_lembretes.sql", "supabase/migrations/0010_foto_inspiracao.sql"])
+  for (const f of ["tests/supabase-shim.sql", "supabase/migrations/0001_schema.sql", "supabase/seed.sql", "supabase/migrations/0002_mvp_completo.sql", "supabase/migrations/0003_tema.sql", "supabase/migrations/0004_mais_cores.sql", "supabase/migrations/0005_sinal.sql", "supabase/migrations/0006_sinal_automatico.sql", "supabase/migrations/0007_conta_cliente.sql", "supabase/migrations/0008_aniversario.sql", "supabase/migrations/0009_lembretes.sql", "supabase/migrations/0010_foto_inspiracao.sql", "supabase/migrations/0011_pagina_inicial.sql", "supabase/migrations/0012_multi_salao.sql", "supabase/migrations/0013_equipe.sql", "supabase/migrations/0014_login_profissional.sql", "supabase/migrations/0015_permissoes.sql", "supabase/migrations/0016_moldura.sql", "supabase/migrations/0017_painel_dono.sql", "supabase/migrations/0018_dono_2fa_opcional.sql"])
     await db.query(readFileSync(f, "utf8"));
   await db.end();
   return stop;

@@ -49,7 +49,7 @@ export function testDb(name: string) {
     await root.query(`create database ${name} template hora_marcada_modelo`);
     await root.end();
     pool = new pg.Pool({ connectionString: Object.assign(new URL(base), { pathname: `/${name}` }).toString(), max: 22 });
-    await ctx.q("insert into auth.users values ($1), ($2)", [ADMIN, OTHER]);
+    await ctx.q("insert into auth.users (id) values ($1), ($2)", [ADMIN, OTHER]);
     await ctx.q("insert into admins values ($1,$2)", [ADMIN, P]);
     for (const r of await ctx.q("select name, id from services")) svc[r.name] = r.id;
     // uma terça-feira futura
